@@ -96,8 +96,9 @@ class UShapedDynamicCurve(UnivariateCurve):
 
     def __call__(self, xs):
         tas = self.gettas(xs)
-        fillxxs = np.arange(np.min(tas), np.max(tas), self.numfills)[1:-1]
-        fillyys = self.unicurve(tas)
+        # numfills points between the lowest and highest observed values
+        fillxxs = np.linspace(np.min(tas), np.max(tas), self.numfills + 2)[1:-1]
+        fillyys = self.unicurve(fillxxs)
         ucurve = UShapedCurve(self.curve, self.midtemp, self.gettas, self.ordered, fillxxs, fillyys, direction=self.direction)
         return ucurve(xs)
 
@@ -142,6 +143,9 @@ class UShapedClipping(UnivariateCurve):
             increasingvalues = np.concatenate((orderedvalues[:n_below][::-1], orderedvalues[n_below:]))
         else:
             increasingvalues = self.curve(xs)  # these are ordered as low..., high...
+            if self.ordered:
+                # The curve returned increasing tas order; put low values from midtemp outward
+                increasingvalues = np.concatenate((increasingvalues[:n_below][::-1], increasingvalues[n_below:]))
 
         # Find the plateaus
         increasingplateaus = np.diff(increasingvalues) == 0
@@ -177,6 +181,6 @@ class UShapedClipping(UnivariateCurve):
             tasorder[order] = orderedresults
             return tasorder
         elif self.ordered:
-            return np.concatenate((increasingresults[tas < self.midtemp][::-1], increasingresults[tas >= self.midtemp]))
+            return np.concatenate((increasingresults[:n_below][::-1], increasingresults[n_below:]))
         else:
             return increasingresults
